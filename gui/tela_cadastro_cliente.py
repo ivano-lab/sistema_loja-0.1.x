@@ -2,6 +2,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import sqlite3
 from navegacao import trocar_tela
+import re
 
 class TelaCadastroCliente(tk.Frame):
     def __init__(self, master=None):
@@ -10,20 +11,6 @@ class TelaCadastroCliente(tk.Frame):
         # Conexão com o banco
         self.conn = sqlite3.connect("loja.db")
         self.cursor = self.conn.cursor()
-        self.cursor.execute("""
-            CREATE TABLE IF NOT EXISTS clientes (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                nome TEXT NOT NULL,
-                tipo_cliente TEXT CHECK(tipo_cliente IN ('PF', 'PJ')) NOT NULL,
-                cpf TEXT,
-                cnpj TEXT,
-                data_nascimento TEXT,
-                CHECK (
-                    (tipo_cliente = 'PF' AND cpf IS NOT NULL AND cnpj IS NULL) OR
-                    (tipo_cliente = 'PJ' AND cnpj IS NOT NULL AND cpf IS NULL)
-                )
-            )
-        """)
         self.conn.commit()
 
         # --- Título ---
@@ -83,9 +70,40 @@ class TelaCadastroCliente(tk.Frame):
             self.label_cnpj.pack(before=self.label_data)
             self.entry_cnpj.pack(before=self.label_data)
 
+    def validar_digito_cpf(self, cpf: str) -> bool:
+        # cpf já deve ser apenas números (mascara aplicada na entry)
+        if len(cpf) != 11 or cpf == cpf[0] * 11:
+            return False
+
+        soma = sum(int(digit) * factor for digit, factor in zip(cpf[:9], range(10, 1, -1)))
+        dig1 = (soma * 10 % 11) % 10
+
+        soma = sum(int(digit) * factor for digit, factor in zip(cpf[:10], range(11, 1, -1)))
+        dig2 = (soma * 10 % 11) % 10
+
+        return cpf[-2:] == f"{dig1}{dig2}"
+
+    def validar_cnpj(self, cnpj: str) -> bool:
+        cnpj = re.sub(r'\D', '', cnpj)
+
+        if len(cnpj) != 14 or cnpj == cnpj[0] * 14:
+            return False
+
+        def calcular_digito(cnpj_puro, pesos):
+            soma = sum(int(d) * p for d, p in zip(cnpj_puro, pesos))
+            resto = soma % 11
+            return '0' if resto < 2 else str(11 - resto)
+
+        pesos1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+        pesos2 = [6] + pesos1
+
+        dig1 = calcular_digito(cnpj[:12], pesos1)
+        dig2 = calcular_digito(cnpj[:12] + dig1, pesos2)
+
+        return cnpj[-2:] == dig1 + dig2
+
     def aplicar_mascara_cpf(self, event):
         texto = self.entry_cpf.get()
-        # Remove tudo que não for dígito
         texto = "".join(filter(str.isdigit, texto))[:11]  # limita a 11 dígitos
         formatado = ""
 
@@ -149,6 +167,20 @@ class TelaCadastroCliente(tk.Frame):
         if not nome or not tipo or (tipo == "PF" and not cpf) or (tipo == "PJ" and not cnpj):
             messagebox.showerror("Erro", "Preencha todos os campos obrigatórios!")
             return
+
+        if tipo == "PF":
+            cpf_numeros = re.sub(r'\D', '', cpf)
+            if not self.validar_digito_cpf(cpf_numeros):
+                messagebox.showerror("Erro", "CPF inválido!")
+                return
+            cpf = cpf_numeros
+
+        if tipo == "PJ":
+            cnpj_numeros = re.sub(r'\D', '', cnpj)
+            if not self.validar_cnpj(cnpj_numeros):
+                messagebox.showerror("Erro", "CNPJ inválido!")
+                return
+            cnpj = cnpj_numeros
 
         try:
             self.cursor.execute("""

@@ -2,8 +2,9 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import sqlite3
 from navegacao import trocar_tela
-from tela_inicial_produto import TelaInicialProduto
-
+#from tela_inicial_produto import TelaInicialProduto
+from tela_cadastro_cliente import TelaCadastroCliente
+import re
 
 class TelaListagemCliente(tk.Frame):
     def __init__(self, master=None):
@@ -57,7 +58,6 @@ class TelaListagemCliente(tk.Frame):
             self.tree.insert("", tk.END, values=row)
 
     def excluir_cliente(self):
-        """Exclui cliente selecionado"""
         selecionado = self.tree.selection()
         if not selecionado:
             messagebox.showwarning("Aviso", "Selecione um cliente para excluir.")
@@ -83,7 +83,6 @@ class TelaListagemCliente(tk.Frame):
         cliente = self.tree.item(selecionado)["values"]
         cliente_id, nome, tipo_cliente, cpf, cnpj, data_nasc = cliente
 
-        # Abre janela de edição
         janela = tk.Toplevel(self)
         janela.title("Editar Cliente")
 
@@ -97,11 +96,13 @@ class TelaListagemCliente(tk.Frame):
         combo_tipo.set(tipo_cliente)
         combo_tipo.grid(row=1, column=1, padx=5, pady=5)
 
-        # CPF e CNPJ (serão mostrados condicionalmente)
         label_cpf = tk.Label(janela, text="CPF:")
         entry_cpf = tk.Entry(janela)
         if cpf:
             entry_cpf.insert(0, cpf)
+
+        entry_cpf.bind("<KeyRelease>", lambda e: TelaCadastroCliente.aplicar_mascara_cpf(e, entry_cpf))
+
 
         label_cnpj = tk.Label(janela, text="CNPJ:")
         entry_cnpj = tk.Entry(janela)
@@ -156,4 +157,5 @@ class TelaListagemCliente(tk.Frame):
         tk.Button(janela, text="Salvar", command=salvar_edicao).grid(row=5, column=0, columnspan=2, pady=10)
 
     def voltar_tela_inicial(self):
-            trocar_tela(self.master, TelaInicialProduto)
+        from tela_inicial_cliente import TelaInicialCliente
+        trocar_tela(self.master, TelaInicialCliente)

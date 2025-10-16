@@ -1,9 +1,20 @@
 import re
 import locale
 import sqlite3
+import os
 
-conn = sqlite3.connect('loja.db')
-cursor = conn.cursor()
+# Caminho absoluto do diretório raiz do projeto
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DB_PATH = os.path.join(BASE_DIR, "data", "loja.db")
+
+def get_connection():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row  # facilita retornar resultados como dicionário
+    return conn
+
+#conn = get_connection()
+#cursor = conn.cursor()
+
 
 try:
     locale.setlocale(locale.LC_ALL, 'pt_BR.UTF8')
@@ -96,6 +107,9 @@ def validar_cnpj():
 
 
 def reseta_banco():
+    conn = get_connection()
+    cursor = conn.cursor()
+
     cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
     tabelas = cursor.fetchall()
 

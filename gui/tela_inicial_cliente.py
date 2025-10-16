@@ -1,6 +1,7 @@
 import tkinter as tk
 
-from gui.tela_listagem_clientes import TelaListagemCliente
+#from gui.tela_listagem_clientes import TelaListagemCliente
+from gui.tela_listagem_clientes2 import TelaListagemCliente
 from navegacao import trocar_tela
 from tela_cadastro_cliente import TelaCadastroCliente
 
